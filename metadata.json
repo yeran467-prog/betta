@@ -1,0 +1,6 @@
+{
+  "name": "BETTA FIGHT ARENA",
+  "description": "Game RPG pertarungan ikan cupang 3D fantasi bawah laut dengan 15 karakter cupang, 5 arena 3D, sistem skill, turnamen, dan pertarungan boss.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

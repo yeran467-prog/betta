@@ -1,0 +1,19 @@
+{
+  "name": "BETTA FIGHT ARENA",
+  "short_name": "Betta Arena",
+  "description": "Game RPG pertarungan ikan cupang 3D dengan kamera Third Person Shooter (TPS) bergaya Free Fire, 15 spesies, 5 arena, 5 boss, dan kontrol touchscreen Android.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#040d1a",
+  "theme_color": "#040d1a",
+  "icons": [
+    {
+      "src": "./assets/images/icon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

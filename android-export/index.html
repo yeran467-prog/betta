@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#040d1a" />
+    <title>BETTA FIGHT ARENA — 3D Underwater RPG</title>
+    <meta
+      name="description"
+      content="Game RPG pertarungan ikan cupang 3D fantasi bawah laut dengan kamera TPS bergaya Free Fire, 15 spesies, 5 arena, 5 boss, dan kontrol touchscreen Android."
+    />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/jpeg" href="./assets/images/icon.jpg" />
+    <link rel="apple-touch-icon" href="./assets/images/icon.jpg" />
+    <style>
+      /* Critical base CSS so Android never shows unstyled HTML even before/without external stylesheet */
+      html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #040d1a; color: #e6f3ff; font-family: system-ui, -apple-system, sans-serif; }
+      .hidden { display: none !important; }
+      .canvas-stage { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+      .modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 8, 18, 0.88); }
+      .modal-card { width: 100%; max-width: 390px; background: #061529; border: 1px solid rgba(34, 211, 238, 0.4); border-radius: 16px; padding: 18px; color: #e6f3ff; }
+      .btn { min-height: 42px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(34, 211, 238, 0.45); background: #0c2444; color: #fff; font-weight: 700; }
+    </style>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Fullscreen 3D Three.js Canvas -->
+    <div id="game-canvas" class="canvas-stage" aria-label="Arena 3D Betta Fight Arena"></div>
+
+    <!-- Accurate Runtime / Asset / WebGL Diagnostic Fallback -->
+    <div id="error-screen" class="modal-backdrop hidden">
+      <div class="modal-card modal-sm">
+        <h2 id="error-title" class="modal-title text-rose">Kendala Memuat Game</h2>
+        <p id="error-message" class="muted-text"></p>
+        <div class="row gap-sm mt-md">
+          <button id="btn-error-reset" class="btn btn-rose flex-1" type="button">Reset Save</button>
+          <button id="btn-error-reload" class="btn btn-primary flex-1" type="button">Muat Ulang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <section id="menu-screen" class="menu-overlay">
+      <header class="menu-top">
+        <div class="status-chip">
+          <span id="menu-betta-name" class="text-cyan bold">Blue Veiltail</span>
+          <span class="sep">·</span>
+          <span id="menu-betta-level" class="mono">Lv.1</span>
+          <span class="sep">·</span>
+          <span id="menu-league" class="text-gold">Bronze League</span>
+        </div>
+        <div class="top-right">
+          <div class="currency-chip mono">
+            <span class="text-gold">◈ <b id="menu-coins">550</b></span>
+            <span class="sep">·</span>
+            <span class="text-cyan">◆ <b id="menu-gems">25</b></span>
+          </div>
+          <button id="btn-menu-mute" class="icon-btn" type="button" aria-label="Suara">🔊</button>
+        </div>
+      </header>
+
+      <div class="menu-hero">
+        <div class="title-lockup">
+          <div class="title-line"></div>
+          <h1 class="game-title">BETTA FIGHT</h1>
+          <div class="game-subtitle">ARENA 3D</div>
+          <p class="hero-desc">
+            RPG pertarungan ikan cupang 3D · Kamera TPS Free Fire · 15 spesies · 5 arena · 5 boss
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="btn-primary-play" class="btn btn-gold btn-lg" type="button">NEW GAME</button>
+          <button id="btn-secondary-play" class="btn btn-outline btn-lg" type="button">CONTINUE</button>
+        </div>
+      </div>
+
+      <footer class="menu-footer">
+        <nav class="menu-dock" aria-label="Menu Utama">
+          <button class="dock-btn" data-nav="my_betta" type="button">MY BETTA</button>
+          <button class="dock-btn" data-nav="arena_select" type="button">BATTLE ARENA</button>
+          <button class="dock-btn" data-nav="training" type="button">TRAINING</button>
+          <button class="dock-btn" data-nav="tournament" type="button">TOURNAMENT</button>
+          <button class="dock-btn" data-nav="shop" type="button">SHOP</button>
+          <button class="dock-btn" data-nav="collection" type="button">COLLECTION</button>
+          <button class="dock-btn" data-nav="settings" type="button">SETTINGS</button>
+        </nav>
+        <div class="controls-hint">
+          Joystick / WASD Berenang · Geser Layar Putar Kamera · Space Serang · 1/2 Skill · E Defend · Q Dodge · U Ultimate · F Lock Target
+        </div>
+      </footer>
+    </section>
+
+    <!-- BATTLE HUD (FREE FIRE TPS STYLE) -->
+    <section id="battle-hud" class="hud-overlay hidden">
+      <!-- Dynamic Floating Damage Numbers Layer -->
+      <div id="floating-damages" class="floating-layer"></div>
+
+      <!-- Free Fire TPS Center Crosshair -->
+      <div id="tps-crosshair" class="tps-crosshair" aria-hidden="true">
+        <span class="ch-tick ch-top"></span>
+        <span class="ch-tick ch-bottom"></span>
+        <span class="ch-tick ch-left"></span>
+        <span class="ch-tick ch-right"></span>
+        <span class="ch-dot"></span>
+      </div>
+
+      <!-- Projected Enemy Target Lock Diamond -->
+      <div id="enemy-marker" class="enemy-marker hidden" aria-hidden="true">
+        <div class="marker-diamond"></div>
+        <span id="enemy-marker-dist" class="marker-dist mono">4.2m</span>
+      </div>
+
+      <!-- Skill / Countdown / Ultimate Center Banner -->
+      <div id="hud-banner" class="hud-banner hidden"></div>
+
+      <!-- Top Bars: Player vs Enemy -->
+      <div class="hud-top">
+        <!-- Player Fighter Card -->
+        <div class="fighter-hud">
+          <div class="fighter-meta">
+            <span id="hud-p-name" class="fighter-name">Blue Veiltail</span>
+            <span id="hud-p-lvl" class="fighter-lvl mono">Lv.1</span>
+            <span id="hud-p-elem" class="elem-tag">Water</span>
+          </div>
+          <div class="bar-track hp-track">
+            <div id="hud-p-hp-bar" class="bar-fill hp-player"></div>
+            <span id="hud-p-hp-text" class="bar-text mono">250 / 250</span>
+          </div>
+          <div class="bar-track sta-track">
+            <div id="hud-p-sta-bar" class="bar-fill sta-fill"></div>
+          </div>
+          <div class="bar-track ult-track">
+            <div id="hud-p-ult-bar" class="bar-fill ult-fill"></div>
+            <span id="hud-p-ult-text" class="bar-subtext mono">ULT 0%</span>
+          </div>
+        </div>
+
+        <!-- Center Timer & Utilities -->
+        <div class="hud-center">
+          <div id="hud-timer" class="hud-timer mono">99</div>
+          <div id="hud-combo" class="hud-combo mono hidden">x2 COMBO</div>
+          <div class="hud-utils">
+            <button id="btn-hud-auto" class="mini-btn" type="button">AUTO</button>
+            <button id="btn-hud-pause" class="mini-btn" type="button">II</button>
+          </div>
+        </div>
+
+        <!-- Enemy Fighter Card -->
+        <div class="fighter-hud fighter-right">
+          <div class="fighter-meta meta-right">
+            <span id="hud-e-elem" class="elem-tag">Fire</span>
+            <span id="hud-e-lvl" class="fighter-lvl mono">Lv.1</span>
+            <span id="hud-e-name" class="fighter-name">Red Veiltail</span>
+          </div>
+          <div class="bar-track hp-track">
+            <div id="hud-e-hp-bar" class="bar-fill hp-enemy"></div>
+            <span id="hud-e-hp-text" class="bar-text mono">250 / 250</span>
+          </div>
+          <div class="bar-track sta-track">
+            <div id="hud-e-sta-bar" class="bar-fill sta-enemy"></div>
+          </div>
+          <div class="enemy-subinfo mono">
+            <span id="hud-e-state">AI: Normal</span>
+            <span id="hud-e-dist">3.0m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Training Objective Counter -->
+      <div id="training-badge" class="training-badge hidden mono">
+        LATIHAN HIT: <b id="training-hits">0</b> / <b id="training-target">12</b>
+      </div>
+
+      <!-- TPS Camera Controls (Right Mid Edge) -->
+      <div class="tps-cam-controls">
+        <button id="btn-lock-on" class="cam-btn locked" type="button">LOCK ON</button>
+        <div class="zoom-pair">
+          <button id="btn-zoom-in" class="cam-btn" type="button" aria-label="Zoom In">+</button>
+          <button id="btn-zoom-out" class="cam-btn" type="button" aria-label="Zoom Out">−</button>
+        </div>
+      </div>
+
+      <!-- Bottom Battle Controls: Left Virtual Joystick, Right Action Buttons -->
+      <div class="hud-bottom">
+        <!-- Virtual Joystick -->
+        <div id="joystick-zone" class="joystick-zone" aria-label="Joystick Berenang">
+          <div id="joystick-base" class="joystick-base">
+            <span class="joy-dir joy-n">▲</span>
+            <span class="joy-dir joy-s">▼</span>
+            <span class="joy-dir joy-w">◄</span>
+            <span class="joy-dir joy-e">►</span>
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <!-- Combat Action Pad -->
+        <div class="action-pad">
+          <div class="action-row-top">
+            <button id="btn-act-dodge" class="act-btn act-util" type="button">
+              <span class="act-label">DODGE</span>
+              <span class="act-key">Q</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+            <button id="btn-act-defend" class="act-btn act-util" type="button">
+              <span class="act-label">DEFEND</span>
+              <span class="act-key">E</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+            <button id="btn-act-ult" class="act-btn act-ult" type="button">
+              <span class="act-label">ULT</span>
+              <span class="act-key">U</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+          </div>
+          <div class="action-row-bottom">
+            <button id="btn-act-skill2" class="act-btn act-skill" type="button">
+              <span id="lbl-skill2" class="act-label">SKILL 2</span>
+              <span class="act-key">2</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+            <button id="btn-act-skill1" class="act-btn act-skill" type="button">
+              <span id="lbl-skill1" class="act-label">SKILL 1</span>
+              <span class="act-key">1</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+            <button id="btn-act-attack" class="act-btn act-attack" type="button">
+              <span class="act-label">ATTACK</span>
+              <span class="act-key">SPC</span>
+              <div class="cd-overlay hidden"></div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="modal-backdrop hidden">
+        <div class="modal-card modal-sm text-center">
+          <h2 class="modal-title">JEDA PERTARUNGAN</h2>
+          <div class="stack gap-sm mt-md">
+            <button id="btn-pause-resume" class="btn btn-gold" type="button">LANJUTKAN</button>
+            <button id="btn-pause-menu" class="btn btn-outline" type="button">KEMBALI KE MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Defeat Result Overlay -->
+      <div id="result-overlay" class="modal-backdrop hidden">
+        <div class="modal-card modal-sm text-center">
+          <h2 id="res-title" class="modal-title">VICTORY!</h2>
+          <p id="res-sub" class="muted-text"></p>
+          <div class="reward-grid mono">
+            <div class="reward-item"><span class="text-gold">KOIN</span><b id="res-coins">+0</b></div>
+            <div class="reward-item"><span class="text-cyan">GEMS</span><b id="res-gems">+0</b></div>
+            <div class="reward-item"><span class="text-emerald">EXP</span><b id="res-exp">+0</b></div>
+          </div>
+          <p id="res-extra" class="extra-note hidden"></p>
+          <div class="row gap-sm mt-md">
+            <button id="btn-res-rematch" class="btn btn-outline flex-1" type="button">ULANGI</button>
+            <button id="btn-res-menu" class="btn btn-gold flex-1" type="button">MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHARED MODAL CONTAINER (My Betta / Arena / Training / Tournament / Shop / Collection / Settings) -->
+    <div id="app-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">MY BETTA</h2>
+          <button id="btn-modal-close" class="icon-btn" type="button" aria-label="Tutup">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Offline Bundled Three.js r188 + RoomEnvironment (zero CDN, zero internet) -->
+    <script src="./assets/three.bundle.js"></script>
+    <!-- Complete BETTA FIGHT ARENA Engine + Vanilla UI Controller -->
+    <script src="./script.js"></script>
+  </body>
+</html>
